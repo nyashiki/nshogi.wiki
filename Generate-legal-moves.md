@@ -1,5 +1,3 @@
-# Generate legal moves
-
 ```c++
 #include <nshogi/core/initializer.h>
 #include <nshogi/core/state.h>
