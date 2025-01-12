@@ -1,5 +1,3 @@
-# nshogi
-
 ## Examples
 
 ### C++
