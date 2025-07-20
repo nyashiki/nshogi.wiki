@@ -85,3 +85,23 @@ legal_moves = state.legal_moves
 for move in legal_moves:
     print(nshogi.io.sfen.stringify(move))
 ```
+
+## Rust
+
+```rust
+use nshogi::state::State;
+use nshogi::io::ToSfen;
+
+fn main() {
+    // Set up the initial state.
+    let state = State::from_sfen("startpos").unwrap();
+
+    // Generate legal moves.
+    let moves = state.generate_legal_moves();
+
+    // Print all moves in sfen format.
+    for m in moves {
+        println!("{}", m.to_sfen());
+    }
+}
+```
