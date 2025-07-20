@@ -57,10 +57,10 @@ int main() {
     // Set up the initial state.
     auto state = core::StateBuilder::getInitialState();
 
-    // Fetch the all legal moves.
+    // Generate legal moves.
     auto moves = core::MoveGenerator::generateLegalMoves(state);
 
-    // Print all the moves in sfen format.
+    // Print all moves in sfen format.
     std::cout << "moves.size(): " << moves.size() << std::endl;
     for (const auto& move : moves) {
         std::cout << io::sfen::move32ToSfen(move) << std::endl;
