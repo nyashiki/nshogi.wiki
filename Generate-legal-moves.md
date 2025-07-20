@@ -1,6 +1,6 @@
 ## C
 
-```
+```c
 #include <stdio.h>
 #include <stdlib.h>
 #include <nshogi/c_api.h>
