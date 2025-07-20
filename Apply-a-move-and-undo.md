@@ -1,3 +1,5 @@
+## C++
+
 ```c++
 #include <nshogi/core/initializer.h>
 #include <nshogi/core/state.h>
@@ -41,5 +43,40 @@ int main() {
         << std::endl;
 
     return 0;
+}
+```
+
+## Rust
+
+```rust
+use nshogi::state::State;
+use nshogi::types::Move;
+use nshogi::types::Piece;
+use nshogi::types::Square;
+
+fn main() {
+    // Set up the initial state.
+    let mut state = State::from_sfen("startpos").unwrap();
+
+    // Construct a move from sfen.
+    let m = Move::from_sfen(&state, "2g2f").unwrap();
+
+    // Check if there is no piece on the square of 2f.
+    assert_eq!(Piece::EMPTY, state.get_position().piece_on(Square::SQ_2F));
+
+    // Apply the move.
+    state.do_move(m);
+
+    // Check if a black pawn on the square of 2f.
+    assert_eq!(
+        Piece::BLACK_PAWN,
+        state.get_position().piece_on(Square::SQ_2F)
+    );
+
+    // Undo the move.
+    state.undo_move();
+
+    // Check if there is no piece on the square of 2f.
+    assert_eq!(Piece::EMPTY, state.get_position().piece_on(Square::SQ_2F));
 }
 ```
