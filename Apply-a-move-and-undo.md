@@ -1,8 +1,6 @@
 ## C
 
 ```c
-// gcc test.c -I ${HOME}/.local/include -L${HOME}/.local/lib -lnshogi -Wl,-rpath,${HOME}/.local/lib
-
 #include <assert.h>
 #include <nshogi/c_api.h>
 
