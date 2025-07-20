@@ -1,3 +1,55 @@
+## C
+
+```c
+// gcc test.c -I ${HOME}/.local/include -L${HOME}/.local/lib -lnshogi -Wl,-rpath,${HOME}/.local/lib
+
+#include <assert.h>
+#include <nshogi/c_api.h>
+
+#define BUFFER_LENGTH 1024
+
+int main() {
+    nshogi_api_t* api = nshogiApi();
+    nshogi_state_api_t* state_api = api->stateApi();
+    nshogi_position_api_t* position_api = api->positionApi();
+    nshogi_io_api_t* io_api = api->ioApi();
+
+    // Set up the initial state.
+    nshogi_state_t* state = io_api->createStateFromSfen("startpos");
+
+    // Construct a move from sfen.
+    nshogi_move_t move = io_api->createMoveFromSfen(state, "2g2f");
+
+    // Check if there is no piece on the square of 2f.
+    assert(
+        NSHOGI_PK_EMPTY ==
+        position_api->pieceOn(state_api->getPosition(state), NSHOGI_SQUARE_2F)
+    );
+
+    // Apply the move.
+    state_api->doMove(state, move);
+
+    // Check if a black pawn on the square of 2f.
+    assert(
+        NSHOGI_PK_BLACKPAWN ==
+        position_api->pieceOn(state_api->getPosition(state), NSHOGI_SQUARE_2F)
+    );
+
+    // Undo the move.
+    state_api->undoMove(state);
+
+    // Check if there is no piece on the square of 2f.
+    assert(
+        NSHOGI_PK_EMPTY ==
+        position_api->pieceOn(state_api->getPosition(state), NSHOGI_SQUARE_2F)
+    );
+
+    // Destroy the state.
+    state_api->destroyState(state);
+    return 0;
+}
+```
+
 ## C++
 
 ```c++
