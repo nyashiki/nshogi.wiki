@@ -96,6 +96,33 @@ int main() {
 }
 ```
 
+## Python
+
+```python
+import nshogi
+
+# Set up the initial state.
+state = nshogi.io.sfen.make_state_from_sfen("startpos")
+
+# Construct a move from sfen.
+move = nshogi.io.sfen.move_from_sfen(state, "2g2f")
+
+# Check if there is no piece on the square of 2f.
+assert nshogi.Piece.EMPTY == state.position.get_piece_on(nshogi.Square.SQ2F)
+
+# Apply the move.
+state.do_move(move)
+
+# Check if a black pawn on the square of 2f.
+assert nshogi.Piece.BLACK_PAWN == state.position.get_piece_on(nshogi.Square.SQ2F)
+
+# Undo the move.
+state.undo_move()
+
+# Check if there is no piece on the square of 2f.
+assert nshogi.Piece.EMPTY == state.position.get_piece_on(nshogi.Square.SQ2F)
+```
+
 ## Rust
 
 ```rust
