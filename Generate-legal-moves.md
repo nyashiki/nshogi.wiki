@@ -57,7 +57,7 @@ int main() {
     // Set up the initial state.
     auto state = core::StateBuilder::getInitialState();
 
-    // Generate legal moves.
+  `  // Generate legal moves.
     auto moves = core::MoveGenerator::generateLegalMoves(state);
 
     // Print all moves in sfen format.
@@ -68,4 +68,20 @@ int main() {
 
     return 0;
 }
+```
+
+## Python
+
+```python
+import nshogi
+
+# Set up the initial state.
+state = nshogi.io.sfen.make_state_from_sfen("startpos")
+
+# Generate legal moves.
+legal_moves = state.legal_moves
+
+# Print all moves in sfen format.
+for move in legal_moves:
+    print(nshogi.io.sfen.stringify(move))
 ```
