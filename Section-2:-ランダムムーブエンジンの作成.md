@@ -25,11 +25,13 @@ USIエンジンとして必須のコマンドは以下の通りです．
     - 現在の局面で思考を開始するコマンドです．
     - 次の一手が決まったら，その手のsfen表記を用いて，`bestmove <sfen表記>`を出力します．
     - なお，投了の際には`bestmove resign`を，宣言勝ちの際には`bestmove win`を出力します．
+- `quit` コマンド
+    - エンジンを終了するコマンドです．
 
 > [!CAUTION]
 > 思考中に`stop`コマンドが渡された場合は，即座に思考を中止し，その時点での`bestmove`を出力すべきですが，本記事ではAlphaZero型の思考エンジンを実装するところに注目するため，`stop`コマンドは取り扱いません．なお、`stop`コマンド対応の際には、当然ですがエンジンが思考中に`stop`コマンドを受け取れる必要があるため、`stop`コマンドを受け取るメインスレッドと思考用のスレッドを分けるマルチスレッド化が必須になると思われます。
 
-エンジンの起動から，初手２六歩 (sfen表記で2g2f) を指すまでのシーケンス図は以下の通りです．
+参考まで，エンジンの起動から，初手２六歩 (sfen表記で2g2f) を指すまでのシーケンス図は以下の通りです．
 
 ```mermaid
 sequenceDiagram
@@ -39,10 +41,7 @@ sequenceDiagram
     GUI->>Engine: usi
     Engine-->>GUI: id name <エンジンの名前>
     Engine-->>GUI: id author <エンジンの作者>
-    Engine-->>GUI: (オプションがあればoptionで出力する)
     Engine-->>GUI: usiok
-
-    GUI->>Engine: (設定されるオプションがあればsetoptionが入力される)
 
     GUI->>Engine: isready
     Engine-->>GUI: readyok
@@ -58,3 +57,39 @@ sequenceDiagram
 ### USIコマンドの受け取り
 
 まずは先述のコマンドを受け取るだけの処理を実装します．
+
+```rust
+use std::io::{self, BufRead};
+
+fn main() -> io::Result<()> {
+    let stdin = io::stdin();
+
+    for line in stdin.lock().lines() {
+        let line = line?;
+        let line = line.trim();
+
+        match line {
+            "usi" => {
+            }
+            "isready" => {
+            }
+            "usinewgame" => {
+            }
+            _ if line.starts_with("position") => {
+            }
+            _ if line.starts_with("go") => {
+            }
+            "quit" => break,
+            _ => {
+                println!("Unknown command: {}", line);
+            }
+        }
+    }
+
+    Ok(())
+}
+```
+
+`position` コマンドと `go` コマンドについては，通常さらに文字列が続くため，文字列の先頭の一致で判定しています．
+`position` コマンドでは， 先述の通り，現在の局面も併せて入力されます．
+`go` コマンドでは，持ち時間も併せて入力されます．
