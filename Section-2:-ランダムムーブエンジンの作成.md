@@ -102,7 +102,7 @@ fn main() -> io::Result<()> {
 まずは， `usi` コマンドの処理を行う部分を実装します．
 関数 `usi()` を作成し， `usi`コマンドを受け取ったときにこの関数を呼ぶようにします．
 そして `usi()` 関数の中では， `id name <エンジンの名前>` および `id author <エンジンの作者>` を出力し，最後に `usiok` を出力するようにします．
-本記事では，エンジンの名前は `simple-engine-rs`，そして私はハンドルネームが `nyashiki` なので，
+本記事では，エンジンの名前は `simple-engine-rs`，そして著者はGitHub idが `nyashiki` なので，
 
 ```
 id name simple-engine-rs
