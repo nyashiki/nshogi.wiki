@@ -30,7 +30,7 @@ Hello, world!
 ライブラリ追加のために以下のコマンドを使用します．
 
 ```bash
-cargo add nshogi --git https://github.com/nyashiki/nshogi --rev 8919de46bfc91d02607520bff4c6f607de453d00
+cargo add nshogi --git https://github.com/nyashiki/nshogi --rev e087bbb1b5b7b111be9b75bd8023b3f8101c42c2
 ```
 
 無事に追加できていれば，`cargo run`で次のように表示されるはずです．
