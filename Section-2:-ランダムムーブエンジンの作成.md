@@ -368,3 +368,5 @@ fn main() -> io::Result<()> {
     Ok(())
 }
 ```
+
+ここまで実装したエンジンの実行バイナリを，将棋エンジンのGUIとして公開してくださっている [将棋所](https://shogidokoro2.stars.ne.jp/index.html) 様や [ShogiHome](https://sunfish-shogi.github.io/shogihome/) 様の思考エンジンとして登録することで，ランダムムーブのエンジンとして動作するはずです．
