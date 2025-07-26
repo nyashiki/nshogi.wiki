@@ -198,7 +198,13 @@ fn main() -> io::Result<()> {
             _ if line.starts_with("position") => {
                 // line変数の先頭9文字は，`position ` (空白を含む) のため，
                 // sfen文字列は，line変数の9文字目以降から始まる．
-                state = Some(position(&line[9..]));
+                if line[9..].starts_with("startpos") {
+                    // `startpos` から始まる場合は，そのまま渡す．
+                    state = Some(position(&line[9..]));
+                } else if line[9..].starts_with("sfen") {
+                    // `sfen` から始まる場合は， `sfen `以降のものを渡す．
+                    state = Some(position(&line[14..]));
+                }
             }
             _ if line.starts_with("go") => {
             }
@@ -334,7 +340,13 @@ fn main() -> io::Result<()> {
             _ if line.starts_with("position") => {
                 // line変数の先頭9文字は，`position ` (空白を含む) のため，
                 // sfen文字列は，line変数の9文字目以降から始まる．
-                state = Some(position(&line[9..]));
+                if line[9..].starts_with("startpos") {
+                    // `startpos` から始まる場合は，そのまま渡す．
+                    state = Some(position(&line[9..]));
+                } else if line[9..].starts_with("sfen") {
+                    // `sfen` から始まる場合は， `sfen `以降のものを渡す．
+                    state = Some(position(&line[14..]));
+                }
             }
             _ if line.starts_with("go") => {
                 if let Some(ref s) = state {
