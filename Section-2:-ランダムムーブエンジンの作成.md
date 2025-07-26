@@ -122,11 +122,14 @@ fn usi() {
 ```
 
 次に， `isready` コマンドに対応する関数 `isready()` も用意します．
-現時点では特に準備するものがないため，処理が空である状態で良いです．
+現時点では特に準備するものがないため，処理が空で良いですが，準備完了の `readyok` は出力するようにします．
+
 
 ```rust
 fn isready() {
+    println!("readyok");
 }
+
 ```
 
 同様に，関数 `usinewgame()` も用意します．
@@ -168,6 +171,7 @@ fn usi() {
 }
 
 fn isready() {
+    println!("readyok");
 }
 
 fn usinewgame() {
@@ -222,3 +226,133 @@ fn main() -> io::Result<()> {
 2. 手順1. で列挙した中から，ランダムで１つ選ぶ．
 
 合法手の列挙には， `State` 構造体に実装されている， `generate_legal_moves()` 関数を利用できます．
+
+```rust
+let legal_moves = state.generate_legal_moves();
+```
+
+この `legal_moves` からランダムに一つ選ぶために， `rand` crateを利用します．
+
+`cargo add rand` で追加し，ファイルの先頭に以下を追加します．
+
+```rust
+use rand::seq::IndexedRandom;
+use rand::rng;
+```
+
+`rand` crateを利用し， 合法手のリストである `legal_moves: Vec<Move>` 変数から1つ取り出すには，
+
+```rust
+let mut rng = rng();
+legal_moves.choose(&mut rng);
+```
+
+とすることで実現できます．
+
+合法手が1つもない場合などのエラーハンドリングなども実装すると， `go()` 関数は次のようになります．
+
+```rust
+fn go(state: &State) -> Move {
+    let mut rng = rng();
+
+    // 合法手を列挙．
+    let legal_moves = state.generate_legal_moves();
+
+    // ランダムに1手選択．
+    if let Some(random_move) = legal_moves.choose(&mut rng) {
+        random_move.clone()
+    } else {
+        // 合法手がない．
+        Move::none()
+    }
+}
+```
+
+これで， `go()` 関数を呼ぶことでランダムに１手選択することができます．
+
+USIプロトコルでは，これをsfen表記で表示し， `bestmove` コマンドで出力する必要があります．
+nshogiのMove構造体は， `nshogi::io::ToSfen` トレイトを用いて， `Move::to_sfen()` 関数でsfen表記にすることができます．
+
+以上のことから，ランダムムーブで動作するエンジン全体のコードは以下のようになります．
+
+```rust
+use std::io::{self, BufRead};
+
+use rand::seq::IndexedRandom;
+use rand::rng;
+
+use nshogi::state::State;
+use nshogi::types::Move;
+use nshogi::io::ToSfen;
+
+fn usi() {
+    println!("id name simple-engine-rs");
+    println!("id author nyashiki");
+    println!("usiok");
+}
+
+fn isready() {
+    println!("readyok");
+}
+
+fn usinewgame() {
+}
+
+fn position(sfen: &str) -> State {
+    State::from_sfen(sfen).expect("invalid sfen string.")
+}
+
+fn go(state: &State) -> Move {
+    let mut rng = rng();
+
+    // 合法手を列挙．
+    let legal_moves = state.generate_legal_moves();
+
+    // ランダムに1手選択．
+    if let Some(random_move) = legal_moves.choose(&mut rng) {
+        random_move.clone()
+    } else {
+        // 合法手がない．
+        Move::none()
+    }
+}
+
+fn main() -> io::Result<()> {
+    let stdin = io::stdin();
+
+    // 現在の局面を保持する変数．
+    let mut state: Option<State> = None;
+
+    for line in stdin.lock().lines() {
+        let line = line?;
+        let line = line.trim();
+
+        match line {
+            "usi" => usi(),
+            "isready" => isready(),
+            "usinewgame" => usinewgame(),
+            _ if line.starts_with("position") => {
+                // line変数の先頭9文字は，`position ` (空白を含む) のため，
+                // sfen文字列は，line変数の9文字目以降から始まる．
+                state = Some(position(&line[9..]));
+            }
+            _ if line.starts_with("go") => {
+                if let Some(ref s) = state {
+                    let next_move = go(&s);
+                    println!("bestmove {}", next_move.to_sfen());
+                } else {
+                    // state変数がまだ設定されていない
+                    // (`position`コマンドが呼ばれていない)．
+                    println!("state is not set yet.");
+                }
+            }
+            "quit" => break,
+            _ => {
+                println!("Unknown command: {}", line);
+            }
+        }
+    }
+
+    Ok(())
+}
+```
