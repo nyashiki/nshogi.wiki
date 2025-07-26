@@ -271,7 +271,7 @@ fn go(state: &State) -> Move {
 これで， `go()` 関数を呼ぶことでランダムに１手選択することができます．
 
 USIプロトコルでは，これをsfen表記で表示し， `bestmove` コマンドで出力する必要があります．
-nshogiのMove構造体は， `nshogi::io::ToSfen` トレイトを用いて， `Move::to_sfen()` 関数でsfen表記にすることができます．
+nshogiライブラリの `Move` 構造体は， `nshogi::io::ToSfen` トレイトを用いて， `Move::to_sfen()` 関数でsfen表記にすることができます．
 
 以上のことから，ランダムムーブで動作するエンジン全体のコードは以下のようになります．
 
