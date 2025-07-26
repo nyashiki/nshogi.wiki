@@ -96,6 +96,8 @@ fn main() -> io::Result<()> {
 
 ここまでの実装で，`cargo run`でプログラムを実行すると，`usi`, `isready`, `usinewgame`, `position`, `go`と入力した場合には何も表示されず，`quit`でプログラムが終了するはずです．また，これら以外の文字列，例えば `aaaaa` を入力すると，`Uknown command: aaaaa` と出力されるはずです．
 
+### コマンドに対応する処理の実装
+
 それでは，それぞれのコマンドに対応する処理を行う部分を実装していきます．
 まずは， `usi` コマンドの処理を行う部分を実装します．
 関数 `usi()` を作成し， `usi`コマンドを受け取ったときにこの関数を呼ぶようにします．
@@ -118,3 +120,105 @@ fn usi() {
     println!("usiok");
 }
 ```
+
+次に， `isready` コマンドに対応する関数 `isready()` も用意します．
+現時点では特に準備するものがないため，処理が空である状態で良いです．
+
+```rust
+fn isready() {
+}
+```
+
+同様に，関数 `usinewgame()` も用意します．
+
+```rust
+fn usinewgame() {
+}
+```
+
+次に，現在の局面を受け取る `position` コマンドに対応する処理を実装します．
+こちらもこれまでと同様， `position()` 関数を用意します．
+この関数は，局面を表すsfen文字列を受け取り，対応する局面を表現するnshogiライブラリの`State`構造体を出力します．
+
+ファイルの先頭で `use nshogi::state::State` とし， `State` と簡潔に書けるようにしておきます．
+
+```rust
+use nshogi::state::State;
+```
+
+nshogiライブラリの `State` では， `from_sfen()` 関数でsfen文字列から `State` 構造体を構築することができます．
+`from_sfen()` 関数は `Result` 型を出力し，無効なsfen文字列が渡されたときにはエラーを発生させるため， `expect()` 関数でエラーがないことを確認しておきます．
+
+```rust
+fn position(sfen: &str) -> State {
+    State::from_sfen(sfen).expect("invalid sfen string.")
+}
+```
+
+ここまでの全体のコードは以下の通りです．
+
+```rust
+use std::io::{self, BufRead};
+use nshogi::state::State;
+
+fn usi() {
+    println!("id name simple-engine-rs");
+    println!("id author nyashiki");
+    println!("usiok");
+}
+
+fn isready() {
+}
+
+fn usinewgame() {
+}
+
+fn position(sfen: &str) -> State {
+    State::from_sfen(sfen).expect("invalid sfen string.")
+}
+
+fn main() -> io::Result<()> {
+    let stdin = io::stdin();
+
+    // 現在の局面を保持する変数．
+    let mut state: Option<State> = None;
+
+    for line in stdin.lock().lines() {
+        let line = line?;
+        let line = line.trim();
+
+        match line {
+            "usi" => usi(),
+            "isready" => isready(),
+            "usinewgame" => usinewgame(),
+            _ if line.starts_with("position") => {
+                // line変数の先頭9文字は，`position ` (空白を含む) のため，
+                // sfen文字列は，line変数の9文字目以降から始まる．
+                state = Some(position(&line[9..]));
+            }
+            _ if line.starts_with("go") => {
+            }
+            "quit" => break,
+            _ => {
+                println!("Unknown command: {}", line);
+            }
+        }
+    }
+
+    Ok(())
+}
+```
+
+最後に， `go` コマンドに対応する処理を実装します．
+こちらも，関数 `go()` を用意し，その関数で対応します．
+
+`go` コマンドに対しては， `position` コマンドで受け取った現在の局面に対して，次の一手をsfen表記で出力する必要があります．
+そこで，関数 `go()` は，現在の局面を受け取り，次の一手を返す関数とします．
+
+本節では，ルールに違反しない手 (合法手) をランダムで１つ出力することを目標としています．
+そこで，次の手順で，その目標を達成します．
+
+1. 合法手を全て列挙する．
+2. 手順1. で列挙した中から，ランダムで１つ選ぶ．
+
+合法手の列挙には， `State` 構造体に実装されている， `generate_legal_moves()` 関数を利用できます．
