@@ -111,4 +111,10 @@ usiok
 と出力するようにします．
 関数 `usi()` の実装は以下のようになります．
 
-
+```rust
+fn usi() {
+    println!("id name simple-engine-rs");
+    println!("id author nyashiki");
+    println!("usiok");
+}
+```
