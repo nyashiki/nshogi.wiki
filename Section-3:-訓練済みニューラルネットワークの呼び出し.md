@@ -100,6 +100,113 @@ MCTSには様々な派生形がありますが，AlphaZeroのMCTSを行うため
 本記事では，訓練済みのニューラルネットワークの評価のために，[ortクレート](https://crates.io/crates/ort)を用います．
 ortクレートを用いることで，ONNX形式で保存されたニューラルネットワークの実行を簡単に行うことができます．
 
+```bash
+cargo add ort
+```
+
+## Engine構造体の作成．
+
+ニューラルネットワークによる局面の評価を行う前に，思考などを管理する `Engine` 構造体を作成してコードを整理したいと思います．
+そして，これまで実装した `usi()`, `isready()`, `usinewgame()`, `position()`, `go()` 関数の実装を `Engine` 構造体に移動します．
+
+```rust
+struct Engine {
+}
+
+impl Engine {
+    fn new() -> Self {
+        Self {
+        }
+    }
+
+    fn usi(&self) {
+        println!("id name simple-engine-rs");
+        println!("id author nyashiki");
+        println!("usiok");
+    }
+
+    fn isready(&self) {
+        println!("readyok");
+    }
+
+    fn usinewgame(&self) {
+    }
+
+    fn position(&self, sfen: &str) -> State {
+        State::from_sfen(sfen).expect("invalid sfen string.")
+    }
+
+    fn go(&self, state: &State) -> Move {
+        let mut rng = rng();
+
+        // 合法手を列挙．
+        let legal_moves = state.generate_legal_moves();
+
+        // ランダムに1手選択．
+        if let Some(random_move) = legal_moves.choose(&mut rng) {
+            random_move.clone()
+        } else {
+            // 合法手がない．
+            Move::none()
+        }
+    }
+}
+```
+
+そして，現局面を保持する `state` 変数は， `Engine` 構造体で保持することにします．
+
+```
+struct Engine {
+    // 現在の局面を保持する変数．
+    state: Option<State>,
+}
+
+impl Engine {
+    fn new() -> Self {
+        Self {
+            state: None
+        }
+    }
+
+    fn usi(&self) {
+        println!("id name simple-engine-rs");
+        println!("id author nyashiki");
+        println!("usiok");
+    }
+
+    fn isready(&self) {
+        println!("readyok");
+    }
+
+    fn usinewgame(&self) {
+    }
+
+    fn position(&mut self, sfen: &str) {
+        self.state = Some(State::from_sfen(sfen).expect("invalid sfen string."))
+    }
+
+    fn go(&self) -> Move {
+        if let Some(ref state) = self.state {
+            let mut rng = rng();
+            // 合法手を列挙．
+            let legal_moves = state.generate_legal_moves();
+
+            // ランダムに1手選択．
+            if let Some(random_move) = legal_moves.choose(&mut rng) {
+                random_move.clone()
+            } else {
+                // 合法手がない．
+                Move::none()
+            }
+        } else {
+            // state変数がまだ設定されていない
+            // (`position`関数が呼ばれていない)．
+            Move::none()
+        }
+    }
+}
+```
+
 ## 訓練済みニューラルネットワークの読み込み
 
 ## 訓練済みニューラルネットワークによる局面の評価
