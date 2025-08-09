@@ -95,14 +95,17 @@ MCTSには様々な派生形がありますが，AlphaZeroのMCTSを行うため
 
 ![figure](https://github.com/user-attachments/assets/4f889a73-e4df-4a36-af4e-efc7682bc66b)
 
-## ortクレートの導入
+## ortクレート，ndarrayクレートの導入
 
 本記事では，訓練済みのニューラルネットワークの評価のために，[ortクレート](https://crates.io/crates/ort)を用います．
 ortクレートを用いることで，ONNX形式で保存されたニューラルネットワークの実行を簡単に行うことができます．
+そして，ortクレートによってニューラルネットワークを評価する入力を作成するために，[ndarrayクレート](https://crates.io/crates/ndarray)を用います．
 
 ```bash
-cargo add ort
+cargo add ortort@2.0.0-rc.10 ndarray
 ```
+
+なお，本記事では2.0.0-rc.10を使いますが，より安定的なバージョンがリリースされていたら，そちらを使うことをお勧めします．
 
 ## Engine構造体の作成．
 
@@ -216,6 +219,49 @@ impl Engine {
 
 ```bash
 wget https://github.com/nyashiki/nshogi-engine/releases/download/competition%2Fwcsc35/model.onnx
+```
+
+それでは実際に訓練済みモデルを読み込んでいきます．
+まず，次のuse宣言します．
+
+```rust
+use ort::session::Session;
+use ort::value::Value;
+use ndarray::{Array, Ix4};
+```
+
+そして，`Engine`構造体にモデルを保持します．
+
+```rust
+struct Engine {
+    // 現在の局面を保持する変数．
+    state: Option<State>,
+
+    // 局面評価のニューラルネットワーク．
+    session: Option<Session>,
+}
+```
+
+`isready()` 関数でモデルを読み込みます．
+
+```rust
+    fn isready(&mut self) {
+        // モデルの読み込み．
+        let session_result = Session::builder()
+            .and_then(|builder| builder.commit_from_file("model.onnx"));
+
+        match session_result {
+            Ok(session) => {
+                self.session = Some(session);
+            }
+            Err(e) => {
+                // モデルが正常に読み込めなかった．
+                panic!("Error: {}", e);
+            }
+        }
+
+        println!("readyok");
+    }
 ```
 
 ## 訓練済みニューラルネットワークによる局面の評価
