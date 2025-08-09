@@ -85,6 +85,7 @@ $3$ 回繰り返されていたときに，全ての値が $1$ となるplaneが
 
 現在の手数，相手の手番以外は，過去 $8$ 局面分 (現在の局面も含む) を表現するため，最終的なplaneの数は，
  $(14 + 14 + 7 + 7 + 3) \times 8 + 1 + 1 = 362$ planeです．
+AlphaZeroは，この方法で局面を３次元の数値表現に変換し，これをニューラルネットワークの入力としています．
 
 ## ニューラルネットワークの出力
 
@@ -276,5 +277,134 @@ readyok
 ```
 
 ## ニューラルネットワークへの入力の作成
+
+先述のように，局面をニューラルネットワークで評価するためには，局面を数値表現に変換する必要があります．
+局面から，その数値表現を得るためには，nshogiライブラリの `nshogi::ml::make_feature_vector()` 関数を利用することができます．
+この関数は，第１引数に現在の局面，第２引数に現在の対局に関する設定（最大手数など），第３引数に抽出する特徴量 (e.g., 盤上の手番の歩) のリストを指定します．
+
+まずは，第３引数に指定する特徴量のリストを定義します．
+先程ダウンロードした訓練済みモデルは，先述のAlphaZeroと多少異なった方法で３次元の数値表現に変換しています．
+１つ１つの解説を記すと煩雑になってしまうので，それぞれの要素がどのような特徴量を抽出しているかはrustdocをご参照ください．
+
+
+```rust
+use nshogi::ml::FeatureType;
+
+impl Engine {
+    // (snip)
+
+    fn feature_types() -> &'static [FeatureType; 93] {
+        &[
+            FeatureType::MY_PAWN, // 盤上の手番の歩．
+            FeatureType::MY_LANCE,
+            FeatureType::MY_KNIGHT,
+            FeatureType::MY_SILVER,
+            FeatureType::MY_GOLD,
+            FeatureType::MY_KING,
+            FeatureType::MY_BISHOP,
+            FeatureType::MY_ROOK,
+            FeatureType::MY_PRO_PAWN,
+            FeatureType::MY_PRO_LANCE,
+            FeatureType::MY_PRO_KNIGHT,
+            FeatureType::MY_PRO_SILVER,
+            FeatureType::MY_PRO_BISHOP,
+            FeatureType::MY_PRO_ROOK,
+            FeatureType::OP_PAWN, // 盤上の相手の歩．
+            FeatureType::OP_LANCE,
+            FeatureType::OP_KNIGHT,
+            FeatureType::OP_SILVER,
+            FeatureType::OP_GOLD,
+            FeatureType::OP_KING,
+            FeatureType::OP_BISHOP,
+            FeatureType::OP_ROOK,
+            FeatureType::OP_PRO_PAWN,
+            FeatureType::OP_PRO_LANCE,
+            FeatureType::OP_PRO_KNIGHT,
+            FeatureType::OP_PRO_SILVER,
+            FeatureType::OP_PRO_BISHOP,
+            FeatureType::OP_PRO_ROOK,
+            FeatureType::MY_STAND_PAWN1, // 手番の持ち駒の歩が1枚以上か．
+            FeatureType::MY_STAND_PAWN2,
+            FeatureType::MY_STAND_PAWN3,
+            FeatureType::MY_STAND_PAWN4,
+            FeatureType::MY_STAND_PAWN5,
+            FeatureType::MY_STAND_PAWN6,
+            FeatureType::MY_STAND_LANCE1,
+            FeatureType::MY_STAND_LANCE2,
+            FeatureType::MY_STAND_LANCE3,
+            FeatureType::MY_STAND_LANCE4,
+            FeatureType::MY_STAND_KNIGHT1,
+            FeatureType::MY_STAND_KNIGHT2,
+            FeatureType::MY_STAND_KNIGHT3,
+            FeatureType::MY_STAND_KNIGHT4,
+            FeatureType::MY_STAND_SILVER1,
+            FeatureType::MY_STAND_SILVER2,
+            FeatureType::MY_STAND_SILVER3,
+            FeatureType::MY_STAND_SILVER4,
+            FeatureType::MY_STAND_GOLD1,
+            FeatureType::MY_STAND_GOLD2,
+            FeatureType::MY_STAND_GOLD3,
+            FeatureType::MY_STAND_GOLD4,
+            FeatureType::MY_STAND_BISHOP1,
+            FeatureType::MY_STAND_BISHOP2,
+            FeatureType::MY_STAND_ROOK1,
+            FeatureType::MY_STAND_ROOK2,
+            FeatureType::OP_STAND_PAWN1,
+            FeatureType::OP_STAND_PAWN2,
+            FeatureType::OP_STAND_PAWN3,
+            FeatureType::OP_STAND_PAWN4,
+            FeatureType::OP_STAND_PAWN5,
+            FeatureType::OP_STAND_PAWN6,
+            FeatureType::OP_STAND_LANCE1,
+            FeatureType::OP_STAND_LANCE2,
+            FeatureType::OP_STAND_LANCE3,
+            FeatureType::OP_STAND_LANCE4,
+            FeatureType::OP_STAND_KNIGHT1,
+            FeatureType::OP_STAND_KNIGHT2,
+            FeatureType::OP_STAND_KNIGHT3,
+            FeatureType::OP_STAND_KNIGHT4,
+            FeatureType::OP_STAND_SILVER1,
+            FeatureType::OP_STAND_SILVER2,
+            FeatureType::OP_STAND_SILVER3,
+            FeatureType::OP_STAND_SILVER4,
+            FeatureType::OP_STAND_GOLD1,
+            FeatureType::OP_STAND_GOLD2,
+            FeatureType::OP_STAND_GOLD3,
+            FeatureType::OP_STAND_GOLD4,
+            FeatureType::OP_STAND_BISHOP1,
+            FeatureType::OP_STAND_BISHOP2,
+            FeatureType::OP_STAND_ROOK1,
+            FeatureType::OP_STAND_ROOK2,
+            FeatureType::BLACK, // 先手番か．
+            FeatureType::WHITE,
+            FeatureType::CHECK, // 王手されているか．
+            FeatureType::NO_MY_PAWN_FILE, // 手番の歩がない列はどこか．
+            FeatureType::NO_OP_PAWN_FILE,
+            FeatureType::PROGRESS,
+            FeatureType::PROGRESS_UNIT,
+            FeatureType::MY_DRAW_VALUE,
+            FeatureType::OP_DRAW_VALUE,
+            FeatureType::MY_DECLARATION_SCORE,
+            FeatureType::OP_DECLARATION_SCORE,
+            FeatureType::MY_PIECE_SCORE,
+            FeatureType::OP_PIECE_SCORE
+        ]
+    }
+}
+```
+
+この関数を用いて，後述する `config` を用意すれば，入力は次のように作れます．
+
+```rust
+let input: Array<f32, Ix4> =
+Array::from_shape_vec(
+    (1, 93, 9, 9),
+    nshogi::ml::make_feature_vector(
+        &state,
+        &config,
+        Engine::feature_types()
+    )
+).unwrap();
+```
 
 ## 訓練済みニューラルネットワークによる局面の評価
