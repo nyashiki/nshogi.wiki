@@ -209,4 +209,13 @@ impl Engine {
 
 ## 訓練済みニューラルネットワークの読み込み
 
+まずは訓練済みのニューラルネットワークをダウンロードします．
+本記事では，訓練済みのニューラルネットワークとして，nshogiが[世界コンピュータ将棋選手権第35回に使用したモデル](https://github.com/nyashiki/nshogi-engine/releases/download/competition%2Fwcsc35/model.onnx)を用います．
+
+まずは，モデルをダウンロードします (ここでは`wget` コマンドを使いますが，各自が好きな方法でダウンロードしていただいて構いません)．
+
+```bash
+wget https://github.com/nyashiki/nshogi-engine/releases/download/competition%2Fwcsc35/model.onnx
+```
+
 ## 訓練済みニューラルネットワークによる局面の評価
