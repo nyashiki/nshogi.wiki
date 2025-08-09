@@ -397,14 +397,14 @@ impl Engine {
 
 ```rust
 let input: Array<f32, Ix4> =
-Array::from_shape_vec(
-    (1, 93, 9, 9),
-    nshogi::ml::make_feature_vector(
-        &state,
-        &config,
-        Engine::feature_types()
-    )
-).unwrap();
+    Array::from_shape_vec(
+        (1, 93, 9, 9),
+        nshogi::ml::make_feature_vector(
+            &state,
+            &config,
+            Engine::feature_types()
+        )
+    ).unwrap();
 ```
 
 ## 訓練済みニューラルネットワークによる局面の評価
