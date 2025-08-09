@@ -99,7 +99,7 @@ MCTSには様々な派生形がありますが，AlphaZeroのMCTSを行うため
 
 本記事では，訓練済みのニューラルネットワークの評価のために，[ortクレート](https://crates.io/crates/ort)を用います．
 ortクレートを用いることで，ONNX形式で保存されたニューラルネットワークの実行を簡単に行うことができます．
-そして，ortクレートによってニューラルネットワークを評価する入力を作成するために，[ndarrayクレート](https://crates.io/crates/ndarray)を用います．
+また，ニューラルネットワークへの入力を作成するために，[ndarrayクレート](https://crates.io/crates/ndarray)を用います．
 
 ```bash
 cargo add ortort@2.0.0-rc.10 ndarray
