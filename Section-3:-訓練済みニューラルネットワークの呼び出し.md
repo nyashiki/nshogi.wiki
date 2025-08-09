@@ -245,23 +245,23 @@ struct Engine {
 `isready()` 関数でモデルを読み込みます．
 
 ```rust
-    fn isready(&mut self) {
-        // モデルの読み込み．
-        let session_result = Session::builder()
-            .and_then(|builder| builder.commit_from_file("model.onnx"));
+fn isready(&mut self) {
+    // モデルの読み込み．
+    let session_result = Session::builder()
+        .and_then(|builder| builder.commit_from_file("model.onnx"));
 
-        match session_result {
-            Ok(session) => {
-                self.session = Some(session);
-            }
-            Err(e) => {
-                // モデルが正常に読み込めなかった．
-                panic!("Error: {}", e);
-            }
+    match session_result {
+        Ok(session) => {
+            self.session = Some(session);
         }
-
-        println!("readyok");
+        Err(e) => {
+            // モデルが正常に読み込めなかった．
+            panic!("Error: {}", e);
+        }
     }
+
+    println!("readyok");
+}
 ```
 
 ここまでで，エンジンを起動し， `usi` 送信 => `usiok` 受信 => `isready` 送信 => `readyok` 受信ができていれば，正常にモデルを読み込むことができています．
