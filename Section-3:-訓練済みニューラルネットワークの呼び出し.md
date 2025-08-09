@@ -214,7 +214,7 @@ impl Engine {
 ## 訓練済みニューラルネットワークの読み込み
 
 まずは訓練済みのニューラルネットワークをダウンロードします．
-本記事では，訓練済みのニューラルネットワークとして，nshogiが[世界コンピュータ将棋選手権第35回に使用したモデル](https://github.com/nyashiki/nshogi-engine/releases/tag/competition%2Fwcsc35)を用います．
+本記事では，訓練済みのニューラルネットワークとして，nshogiが[第35回世界コンピュータ将棋選手権に使用したモデル](https://github.com/nyashiki/nshogi-engine/releases/tag/competition%2Fwcsc35)を用います．
 
 まずは，モデルをダウンロード (ここでは`wget` コマンドを使いますが，各自が好きな方法でダウンロードしていただいて構いません) し， `simple-engine-rs` に配置します．
 
