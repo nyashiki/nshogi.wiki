@@ -264,4 +264,15 @@ struct Engine {
     }
 ```
 
+ここまでで，エンジンを起動し， `usi` 送信 => `usiok` 受信 => `isready` 送信 => `readyok` 受信ができてれば，正常にモデルを読み込むことができています．
+
+```bash
+usi
+id name simple-engine-rs
+id author nyashiki
+usiok
+isready
+readyok
+```
+
 ## 訓練済みニューラルネットワークによる局面の評価
