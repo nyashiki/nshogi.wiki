@@ -256,7 +256,7 @@ fn isready(&mut self) {
             self.session = Some(session);
         }
         Err(e) => {
-            // モデルが正常に読み込めなかった．
+            // モデルを正常に読み込めなかった．
             panic!("Error: {}", e);
         }
     }
