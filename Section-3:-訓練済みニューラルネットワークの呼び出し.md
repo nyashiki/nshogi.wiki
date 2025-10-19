@@ -248,8 +248,9 @@ struct Engine {
 ```rust
 fn isready(&mut self) {
     // モデルの読み込み．
+    let model = include_bytes!("../model.onnx");
     let session_result = Session::builder()
-        .and_then(|builder| builder.commit_from_file("model.onnx"));
+        .and_then(|builder| builder.commit_from_memory(model.as_ref()));
 
     match session_result {
         Ok(session) => {
