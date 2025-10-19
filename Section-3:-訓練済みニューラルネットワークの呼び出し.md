@@ -573,3 +573,14 @@ fn go(&mut self) -> Move {
     }
 }
 ```
+
+このニューラルネットワークで得られる `policy` は，非合法手も含めた $2187$ 個 のlogitsを出力しています．
+そのため，このpolicyの出力を適切に利用するためには，合法手のlogitsを集め，それらをsoftmax関数によって確率分布に変換することが必要です．
+
+Here is a simple footnote[^1].
+
+A footnote can also have multiple lines[^2].
+
+[^1]: My reference.
+[^2]: To add line breaks within a footnote, prefix new lines with 2 spaces.
+  This is a second line.
