@@ -578,4 +578,4 @@ fn go(&mut self) -> Move {
 そのため，このpolicyの出力を適切に利用するためには，合法手のlogitsを集め，それらをsoftmax関数によって確率分布に変換することが必要です．
 
 
-<a id="ref1"></a>[1]: [TadaoYamaokaの開発日記 将棋でディープラーニングする その46(出力ラベルの表現方法)](https://tadaoyamaoka.hatenablog.com/entry/2017/11/18/001726)
+<a id="ref1"></a>[1]: [TadaoYamaokaの開発日記 将棋でディープラーニングする その46(出力ラベルの表現方法)](https://tadaoyamaoka.hatenablog.com/entry/2017/11/18/001726) こちらの記事と同じ形式の出力フォーマットを使用しています．
