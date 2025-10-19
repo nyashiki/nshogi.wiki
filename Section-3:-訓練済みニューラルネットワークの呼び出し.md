@@ -540,4 +540,36 @@ impl Engine {
 
 ## 訓練済みニューラルネットワークによる局面の評価
 
-本章の最後に，このニューラルネットワークの出力のpolicy (だけ，valueはまだ不使用) を用い， policyが最大の手を指すエンジンを作成します．
+本章の最後に，このニューラルネットワークの出力のpolicy (だけ，valueはまだ不使用) を用い， policyが最大の手を指すエンジンを作成します．これまでに作成した，訓練済みニューラルネットワークを読み込んだortのSessionと，ニューラルネットワークの入力により，実現することができます．
+
+まずは，ort Sessionに局面の数値表現であるinputを入力し，出力を得ます．
+
+```rust
+fn go(&mut self) -> Move {
+    if let Some(ref state) = self.state {
+        let input: Array<f32, Ix4> =
+            Array::from_shape_vec(
+                (1, 93, 9, 9),
+                nshogi::ml::make_feature_vector(
+                    &state,
+                    &self.config,
+                    Engine::feature_types()
+                )
+            ).unwrap();
+        if let Some(session) = &mut self.session {
+            // inputをort Sessionの入力用に変換．
+            let input = Value::from_array(input).unwrap();
+            // inputを与えて推論実行．
+            let outputs = session.run(ort::inputs!["input" => input]).unwrap();
+            
+            // 出力のpolicyを取得．
+            let policy = outputs.get("policy").unwrap()
+                .try_extract_array::<f32>().unwrap();
+            // 出力のvalueを取得．
+            let value = outputs.get("value").unwrap()
+                .try_extract_array::<f32>().unwrap();
+
+        // (snip)
+    }
+}
+```
