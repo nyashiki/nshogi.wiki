@@ -660,7 +660,336 @@ impl Engine {
 ```
 
 将棋エンジンにおける評価値は，centipawnと呼ばれる，歩を $+100$ としたときにその局面がどのくらい自分によって有利か（不利か）を表す数値を用います．
-勝率からcentipawnへの変換は，歩の価値は局面によって変動があったり（一歩千金の局面では，非常に価値が高い駒になります）するため，一律に変換することは難しいですが，しばしばPonanza定数 <sup>[<a href="#ref2">2</a>]</sup> というものが用いられます．
+勝率からcentipawnへの変換は，歩の価値は局面によって変動があったり（一歩千金の局面では，非常に価値が高い駒になります）するため，一律に変換することは難しいですが，しばしばPonanza定数 <sup>[<a href="#ref2">2</a>]</sup> というものが用いられます．本記事では，このPonanza定数を使って，勝率を評価値に変換します．
+具体的には，次のような実装です．
+
+```rust
+impl Engine {
+    // (snip)
+
+    fn convert_win_rate_to_cp(x: f32) -> f32 {
+        -600.0f32 * (1.0f32 / x - 1.0f32).ln()
+    }
+
+    // (snip)
+}
+```
+
+最後に，USIプロトコルを使って，思考した手とその評価値を出力します．
+そのためには，USIプロトコルの， `info` コマンドが利用できます．
+
+```rust
+println!(
+    "info score cp {} pv {}",
+    Engine::convert_win_rate_to_cp(win_rate) as i32,
+    best_move.to_sfen()
+);
+```
+
+コードを綺麗に保つため，もう使用していない乱数生成のための `rand` クレートのuseを削除します．
+
+```rust
+// これらを削除
+use rand::seq::IndexedRandom;
+use rand::rng;
+```
+
+本章で実装したコードの全体は以下です．
+
+```rust
+use std::io::{self, BufRead};
+
+use nshogi::state::State;
+use nshogi::state_config::StateConfig;
+use nshogi::types::Move;
+use nshogi::io::ToSfen;
+use nshogi::ml::FeatureType;
+
+use ort::session::Session;
+use ort::value::Value;
+use ndarray::{Array, Ix4};
+
+struct Engine {
+    // 現在の局面を保持する変数．
+    state: Option<State>,
+
+    // 対局の設定を保持する変数．
+    config: StateConfig,
+
+    // 局面評価のニューラルネットワーク．
+    session: Option<Session>,
+}
+
+impl Engine {
+    fn new() -> Self {
+        let mut config = StateConfig::new();
+        config
+            .set_max_ply(512) // 最大手数．
+            .set_black_draw_value(0.5) // 引き分け点数．
+            .set_white_draw_value(0.5);
+
+        Self {
+            state: None,
+            config: config,
+            session: None,
+        }
+    }
+
+    fn usi(&self) {
+        println!("id name simple-engine-rs");
+        println!("id author nyashiki");
+        println!("usiok");
+    }
+
+    fn isready(&mut self) {
+        // モデルの読み込み．
+        let model = include_bytes!("../model.onnx");
+        let session_result = Session::builder()
+            .and_then(|builder| builder.commit_from_memory(model.as_ref()));
+
+        match session_result {
+            Ok(session) => {
+                self.session = Some(session);
+            }
+            Err(e) => {
+                // モデルを正常に読み込めなかった．
+                panic!("Error: {}", e);
+            }
+        }
+
+        println!("readyok");
+    }
+
+    fn usinewgame(&self) {
+    }
+
+    fn position(&mut self, sfen: &str) {
+        self.state = Some(State::from_sfen(sfen).expect("invalid sfen string."))
+    }
+
+    fn go(&mut self) -> Move {
+        if let Some(ref state) = self.state {
+            let input: Array<f32, Ix4> =
+                Array::from_shape_vec(
+                    (1, 93, 9, 9),
+                    nshogi::ml::make_feature_vector(
+                        &state,
+                        &self.config,
+                        Engine::feature_types()
+                    )
+                ).unwrap();
+            if let Some(session) = &mut self.session {
+                // inputをort Sessionの入力用に変換．
+                let input = Value::from_array(input).unwrap();
+                // inputを与えて推論実行．
+                let outputs = session.run(ort::inputs!["input" => input]).unwrap();
+
+                // 出力のpolicyを取得．
+                let policy = outputs.get("policy").unwrap()
+                    .try_extract_array::<f32>().unwrap();
+                // 出力のvalueを取得．
+                let value = outputs.get("value").unwrap()
+                    .try_extract_array::<f32>().unwrap();
+
+                // 合法手を列挙．
+                let legal_moves = state.generate_legal_moves();
+                // 合法手のlogitを取り出し，softmaxで確率分布に変換．
+                let legal_policy = {
+                    let probs: Vec<f32> = legal_moves
+                        .iter()
+                        .map(|m| policy[[0, nshogi::ml::move_to_index(&state, m)]])
+                        .collect();
+                    Engine::softmax(&probs)
+                };
+
+                let best_move = legal_moves
+                    .iter()
+                    .zip(legal_policy.iter())
+                    .max_by(|(_, p1), (_, p2)| p1.partial_cmp(p2).unwrap()) // 最大の確率を持つ手を選ぶ．
+                    .map(|(m, _)| m.clone())
+                    .unwrap_or_else(Move::none); // 合法手がない場合は，`Move::none()`を返す．
+
+                let win_rate = Engine::sigmoid(value[[0, 0]]);
+
+                println!(
+                    "info score cp {} pv {}",
+                    Engine::convert_win_rate_to_cp(win_rate) as i32,
+                    best_move.to_sfen()
+                );
+                best_move
+            } else {
+                Move::none()
+            }
+        } else {
+            // state変数がまだ設定されていない
+            // (`position`関数が呼ばれていない)．
+            Move::none()
+        }
+    }
+
+    fn sigmoid(x: f32) -> f32 {
+        1.0f32 / (1.0f32 + (-x).exp())
+    }
+
+    fn softmax(input: &[f32]) -> Vec<f32> {
+        let max = input
+            .iter()
+            .cloned()
+            .fold(f32::NEG_INFINITY, f32::max);
+
+        let exp_values: Vec<f32> = input
+            .iter()
+            .map(|&x| (x - max).exp())
+            .collect();
+
+        let sum: f32 = exp_values.iter().sum();
+
+        exp_values
+            .iter()
+            .map(|&x| x / sum)
+            .collect()
+    }
+
+    fn convert_win_rate_to_cp(x: f32) -> f32 {
+        -600.0f32 * (1.0f32 / x - 1.0f32).ln()
+    }
+
+    fn feature_types() -> &'static [FeatureType; 93] {
+        &[
+            FeatureType::MY_PAWN, // 盤上の手番の歩．
+            FeatureType::MY_LANCE,
+            FeatureType::MY_KNIGHT,
+            FeatureType::MY_SILVER,
+            FeatureType::MY_GOLD,
+            FeatureType::MY_KING,
+            FeatureType::MY_BISHOP,
+            FeatureType::MY_ROOK,
+            FeatureType::MY_PRO_PAWN,
+            FeatureType::MY_PRO_LANCE,
+            FeatureType::MY_PRO_KNIGHT,
+            FeatureType::MY_PRO_SILVER,
+            FeatureType::MY_PRO_BISHOP,
+            FeatureType::MY_PRO_ROOK,
+            FeatureType::OP_PAWN, // 盤上の相手の歩．
+            FeatureType::OP_LANCE,
+            FeatureType::OP_KNIGHT,
+            FeatureType::OP_SILVER,
+            FeatureType::OP_GOLD,
+            FeatureType::OP_KING,
+            FeatureType::OP_BISHOP,
+            FeatureType::OP_ROOK,
+            FeatureType::OP_PRO_PAWN,
+            FeatureType::OP_PRO_LANCE,
+            FeatureType::OP_PRO_KNIGHT,
+            FeatureType::OP_PRO_SILVER,
+            FeatureType::OP_PRO_BISHOP,
+            FeatureType::OP_PRO_ROOK,
+            FeatureType::MY_STAND_PAWN1, // 手番の持ち駒の歩が1枚以上か．
+            FeatureType::MY_STAND_PAWN2,
+            FeatureType::MY_STAND_PAWN3,
+            FeatureType::MY_STAND_PAWN4,
+            FeatureType::MY_STAND_PAWN5,
+            FeatureType::MY_STAND_PAWN6,
+            FeatureType::MY_STAND_LANCE1,
+            FeatureType::MY_STAND_LANCE2,
+            FeatureType::MY_STAND_LANCE3,
+            FeatureType::MY_STAND_LANCE4,
+            FeatureType::MY_STAND_KNIGHT1,
+            FeatureType::MY_STAND_KNIGHT2,
+            FeatureType::MY_STAND_KNIGHT3,
+            FeatureType::MY_STAND_KNIGHT4,
+            FeatureType::MY_STAND_SILVER1,
+            FeatureType::MY_STAND_SILVER2,
+            FeatureType::MY_STAND_SILVER3,
+            FeatureType::MY_STAND_SILVER4,
+            FeatureType::MY_STAND_GOLD1,
+            FeatureType::MY_STAND_GOLD2,
+            FeatureType::MY_STAND_GOLD3,
+            FeatureType::MY_STAND_GOLD4,
+            FeatureType::MY_STAND_BISHOP1,
+            FeatureType::MY_STAND_BISHOP2,
+            FeatureType::MY_STAND_ROOK1,
+            FeatureType::MY_STAND_ROOK2,
+            FeatureType::OP_STAND_PAWN1,
+            FeatureType::OP_STAND_PAWN2,
+            FeatureType::OP_STAND_PAWN3,
+            FeatureType::OP_STAND_PAWN4,
+            FeatureType::OP_STAND_PAWN5,
+            FeatureType::OP_STAND_PAWN6,
+            FeatureType::OP_STAND_LANCE1,
+            FeatureType::OP_STAND_LANCE2,
+            FeatureType::OP_STAND_LANCE3,
+            FeatureType::OP_STAND_LANCE4,
+            FeatureType::OP_STAND_KNIGHT1,
+            FeatureType::OP_STAND_KNIGHT2,
+            FeatureType::OP_STAND_KNIGHT3,
+            FeatureType::OP_STAND_KNIGHT4,
+            FeatureType::OP_STAND_SILVER1,
+            FeatureType::OP_STAND_SILVER2,
+            FeatureType::OP_STAND_SILVER3,
+            FeatureType::OP_STAND_SILVER4,
+            FeatureType::OP_STAND_GOLD1,
+            FeatureType::OP_STAND_GOLD2,
+            FeatureType::OP_STAND_GOLD3,
+            FeatureType::OP_STAND_GOLD4,
+            FeatureType::OP_STAND_BISHOP1,
+            FeatureType::OP_STAND_BISHOP2,
+            FeatureType::OP_STAND_ROOK1,
+            FeatureType::OP_STAND_ROOK2,
+            FeatureType::BLACK, // 先手番か．
+            FeatureType::WHITE,
+            FeatureType::CHECK, // 王手されているか．
+            FeatureType::NO_MY_PAWN_FILE, // 手番の歩がない列はどこか．
+            FeatureType::NO_OP_PAWN_FILE,
+            FeatureType::PROGRESS,
+            FeatureType::PROGRESS_UNIT,
+            FeatureType::MY_DRAW_VALUE,
+            FeatureType::OP_DRAW_VALUE,
+            FeatureType::MY_DECLARATION_SCORE,
+            FeatureType::OP_DECLARATION_SCORE,
+            FeatureType::MY_PIECE_SCORE,
+            FeatureType::OP_PIECE_SCORE
+        ]
+    }
+}
+
+fn main() -> io::Result<()> {
+    let stdin = io::stdin();
+
+    let mut engine: Engine = Engine::new();
+
+    for line in stdin.lock().lines() {
+        let line = line?;
+        let line = line.trim();
+
+        match line {
+            "usi" => engine.usi(),
+            "isready" => engine.isready(),
+            "usinewgame" => engine.usinewgame(),
+            _ if line.starts_with("position") => {
+                // line変数の先頭9文字は，`position ` (空白を含む) のため，
+                // sfen文字列は，line変数の9文字目以降から始まる．
+                if line[9..].starts_with("startpos") {
+                    // `startpos` から始まる場合は，そのまま渡す．
+                    engine.position(&line[9..]);
+                } else if line[9..].starts_with("sfen") {
+                    // `sfen` から始まる場合は， `sfen `以降のものを渡す．
+                    engine.position(&line[14..]);
+                }
+            }
+            _ if line.starts_with("go") => {
+                println!("bestmove {}", engine.go().to_sfen());
+            }
+            "quit" => break,
+            _ => {
+                println!("Unknown command: {}", line);
+            }
+        }
+    }
+
+    Ok(())
+}
+```
 
 <a id="ref1"></a>[1]: [TadaoYamaokaの開発日記 将棋でディープラーニングする その46(出力ラベルの表現方法)](https://tadaoyamaoka.hatenablog.com/entry/2017/11/18/001726) こちらの記事と同じ形式の出力フォーマットを使用しています．
 
