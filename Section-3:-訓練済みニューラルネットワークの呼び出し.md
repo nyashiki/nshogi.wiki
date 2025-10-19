@@ -576,6 +576,18 @@ fn go(&mut self) -> Move {
 
 このニューラルネットワークで得られる `policy` は，非合法手も含めた $2187$個 <sup>[<a href="#ref1">1</a>]</sup> のlogitsを出力しています．
 そのため，このpolicyの出力を適切に利用するためには，合法手のlogitsを集め，それらをsoftmax関数によって確率分布に変換することが必要です．
-
+これは，次のように実現可能です．
+```rust
+// 合法手を列挙．
+let legal_moves = state.generate_legal_moves();
+// 合法手のlogitを取り出し，softmaxで確率分布に変換．
+let legal_policy = {
+    let probs: Vec<f32> = legal_moves
+        .iter()
+        .map(|m| policy[[0, nshogi::ml::move_to_index(&state, m)]])
+        .collect();
+    Engine::softmax(&probs)
+};
+```
 
 <a id="ref1"></a>[1]: [TadaoYamaokaの開発日記 将棋でディープラーニングする その46(出力ラベルの表現方法)](https://tadaoyamaoka.hatenablog.com/entry/2017/11/18/001726) こちらの記事と同じ形式の出力フォーマットを使用しています．
