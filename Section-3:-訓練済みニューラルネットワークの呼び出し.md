@@ -577,6 +577,7 @@ fn go(&mut self) -> Move {
 このニューラルネットワークで得られる `policy` は，非合法手も含めた $2187$個 <sup>[<a href="#ref1">1</a>]</sup> のlogitsを出力しています．
 そのため，このpolicyの出力を適切に利用するためには，合法手のlogitsを集め，それらをsoftmax関数によって確率分布に変換することが必要です．
 これは，次のように実現可能です．
+
 ```rust
 // 合法手を列挙．
 let legal_moves = state.generate_legal_moves();
@@ -588,6 +589,74 @@ let legal_policy = {
         .collect();
     Engine::softmax(&probs)
 };
+
+impl Engine {
+    // (snip)
+
+    fn softmax(input: &[f32]) -> Vec<f32> {
+        let max = input
+            .iter()
+            .cloned()
+            .fold(f32::NEG_INFINITY, f32::max);
+
+        let exp_values: Vec<f32> = input
+            .iter()
+            .map(|&x| (x - max).exp())
+            .collect();
+
+        let sum: f32 = exp_values.iter().sum();
+
+        exp_values
+            .iter()
+            .map(|&x| x / sum)
+            .collect()
+    }
+
+    // (snip)
+}
+```
+
+`move_to_index()` 関数は，現在の局面 `state` と指し手 `m` を受け取り，対応する (0以上2187未満の) インデックスに変換を行います．
+
+最後に， `legal_policy` の中から値が最大のもの指し手を出力することで， `policy` が最大の指し手を出力するエンジンの完成です．
+
+```rust
+let best_move = legal_moves
+    .iter()
+    .zip(legal_policy.iter())
+    .max_by(|(_, p1), (_, p2)| p1.partial_cmp(p2).unwrap()) // 最大の確率を持つ手を選ぶ．
+    .map(|(m, _)| m.clone())
+    .unwrap_or_else(Move::none); // 合法手がない場合は，`Move::none()`を返す．
+```
+
+> [!NOTE]
+> `policy` が最大の手を出力するだけならば，softmax関数による確率分布への変換は不要ですが，続く章で `policy` を確率分布として扱う必要があるため，ここで実装しました．
+
+指し手選択にはまだ利用しませんが，ニューラルネットワークによる現在の局面の勝率予測も出力するため， `policy` だけではなく `value` の出力も取得します．
+
+```rust
+// 出力のpolicyを取得．
+let policy = outputs.get("policy").unwrap()
+    .try_extract_array::<f32>().unwrap();
+// 出力のvalueを取得．
+let value = outputs.get("value").unwrap()
+    .try_extract_array::<f32>().unwrap();
+```
+
+この出力もlogitを出力しているため， sigmoid関数で0以上1以下の値に変換します．
+
+```rust
+let win_rate = Engine::sigmoid(value[[0, 0]]);
+
+impl Engine {
+    // (snip)
+
+    fn sigmoid(x: f32) -> f32 {
+        1.0f32 / (1.0f32 + (-x).exp())
+    }
+
+    // (snip)
+}
 ```
 
 <a id="ref1"></a>[1]: [TadaoYamaokaの開発日記 将棋でディープラーニングする その46(出力ラベルの表現方法)](https://tadaoyamaoka.hatenablog.com/entry/2017/11/18/001726) こちらの記事と同じ形式の出力フォーマットを使用しています．
