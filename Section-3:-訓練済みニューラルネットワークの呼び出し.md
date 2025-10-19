@@ -159,7 +159,7 @@ impl Engine {
 
 そして，現局面を保持する `state` 変数は， `Engine` 構造体で保持することにします．
 
-```
+```rust
 struct Engine {
     // 現在の局面を保持する変数．
     state: Option<State>,
