@@ -52,7 +52,7 @@ $C(s)$ が大きいほど，探索が優先され，小さいほど評価が優�
 $C(s)$ はノード $s$ に依存する探索定数で，以下のように定義されます：
 
 $$
-C(s) = \log(\frac{1 + N(s) + c_{\text{base}}}{c_{\text{base}}}) + c_{\text{init}}
+C(s) = \log\left(\frac{1 + N(s) + c_{\text{base}}}{c_{\text{base}}}\right) + c_{\text{init}}
 $$
 
 ここで， $c_{\text{base}}，c_{\text{init}}$ はハイパーパラメータで，
@@ -80,7 +80,7 @@ AlphaZeroでは $c_{\text{base}} = 19652，c_{\text{init}} = 1.25$ が使用さ�
 具体的には，選択ステップで通過したノード $s$ と指し手 $a$ の組み合わせに対して，以下の更新を行います：
 
 $$
-Q(s, a) \leftarrow \frac{Q(s, a) * N(s, a) + \sigma(s, s_L)V(s_L)}{N(s, a) + 1}
+Q(s, a) \leftarrow \frac{Q(s, a)N(s, a) + \sigma(s, s_L)V(s_L)}{N(s, a) + 1}
 $$
 
 $$
