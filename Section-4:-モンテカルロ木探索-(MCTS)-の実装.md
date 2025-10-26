@@ -80,12 +80,11 @@ AlphaZeroでは $c_{\text{base}} = 19652，c_{\text{init}} = 1.25$ が使用さ�
 具体的には，選択ステップで通過したノード $s$ と指し手 $a$ の組み合わせに対して，以下の更新を行います：
 
 $$
-\begin{align*}
+Q(s, a) \leftarrow \frac{Q(s, a) * N(s, a) + \sigma(s, s_L)V(s_L)}{N(s, a) + 1}
+$$
 
-Q(s, a) &\leftarrow \frac{Q(s, a) * N(s, a) + \sigma(s, s_L)V(s_L)}{N(s, a) + 1} \\
-N(s, a) &\leftarrow N(s, a) + 1
-
-\end{align*}
+$$
+N(s, a) \leftarrow N(s, a) + 1
 $$
 
 ここで $\sigma(s, s_L)$ は，ノード $s$ と 末端ノード $s_L$ のプレイヤーが同じであれば $1$，異なれば $-1$ を返す関数です．
