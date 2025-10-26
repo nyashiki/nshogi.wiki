@@ -54,5 +54,5 @@ C(s) = \log((1 + N(s) + c_{\text{base}}) / c_{\text{base}}) + c_{\text{init}}
 $$
 
 ここで， $c_{\text{base}}，c_{\text{init}}$ はハイパーパラメータで，
-AlphaZeroでは，$c_{\text{base}} = 19652$，$c_{\text{init}} = 1.25$ が使用されています．
+AlphaZeroでは， $c_{\text{base}} = 19652，c_{\text{init}} = 1.25$ が使用されています．
 なお， $N(s)$ の増加に伴う $C(s)$ の変化は下図のようになります：
