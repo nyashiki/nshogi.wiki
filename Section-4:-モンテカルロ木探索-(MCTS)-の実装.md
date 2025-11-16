@@ -61,7 +61,7 @@ AlphaZeroでは $c_{\text{base}} = 19652，c_{\text{init}} = 1.25$ が使用さ�
 
 <img width="504" height="504" alt="cpuct" src="https://github.com/user-attachments/assets/6878a226-ca59-446f-b1f1-f2e1be3f0305" />
 
-このことから，探索が進むにつれて $C(s)$ は増加し，探索ボーナスの影響が大きくなることがわかります．
+探索が進むにつれて $C(s)$ は増加し，探索ボーナスの影響が大きくなることがわかります．
 
 ### 展開
 
