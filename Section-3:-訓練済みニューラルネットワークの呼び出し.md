@@ -653,7 +653,7 @@ impl Engine {
     // (snip)
 
     fn sigmoid(x: f32) -> f32 {
-        1.0f32 / (1.0f32 + (-x).exp())
+        1.0 / (1.0 + (-x).exp())
     }
 
     // (snip)
@@ -678,7 +678,7 @@ impl Engine {
     // (snip)
 
     fn convert_win_rate_to_cp(x: f32) -> f32 {
-        -600.0f32 * (1.0f32 / x - 1.0f32).ln()
+        -600.0 * (1.0 / x - 1.0).ln()
     }
 
     // (snip)
@@ -838,7 +838,7 @@ impl Engine {
     }
 
     fn sigmoid(x: f32) -> f32 {
-        1.0f32 / (1.0f32 + (-x).exp())
+        1.0 / (1.0 + (-x).exp())
     }
 
     fn softmax(input: &[f32]) -> Vec<f32> {
@@ -861,7 +861,7 @@ impl Engine {
     }
 
     fn convert_win_rate_to_cp(x: f32) -> f32 {
-        -600.0f32 * (1.0f32 / x - 1.0f32).ln()
+        -600.0 * (1.0 / x - 1.0).ln()
     }
 
     fn feature_types() -> &'static [FeatureType; 93] {
