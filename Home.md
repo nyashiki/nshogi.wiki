@@ -4,6 +4,6 @@
 - [[Construct a state from sfen string]]
 - [[Apply a move and undo]]
 
-## Article
+## Tutorials
 
 - [[nshogiライブラリを用いたRustでのAlphaZero型思考エンジンの実装]]
