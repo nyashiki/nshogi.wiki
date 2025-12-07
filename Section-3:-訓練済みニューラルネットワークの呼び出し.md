@@ -660,6 +660,15 @@ impl Engine {
 }
 ```
 
+> [!NOTE]
+> Q. AlphaZeroの論文ではvalueの出力にtanhが使われています．Tanhだと値域が $(-1, 1)$ で，sigmoidの値域の $(0, 1)$ と異なりますが大丈夫ですか？
+>
+> A. AlphaZeroのニューラルネットワークの出力自体は $v = \text{tanh}(v_{logits})$ で正規化したvalue $v$ を用いていますが，探索の際には， $(v + 1) / 2$ として $(0, 1)$ に変換してから利用しています．そのため，問題ありません．
+>
+> 以下，https://talkchess.com/viewtopic.php?p=781765#p781765 より引用．
+>
+> *All the values in the search are [0, 1]. We store them as [-1, 1] only for network training, to have training targets centered around 0. At play time, when network evaluations come back, we shift them to [0, 1] before doing anything with them.*
+
 将棋エンジンにおける評価値は，centipawnと呼ばれる，歩を $+100$ としたときにその局面がどのくらい自分によって有利か（不利か）を表す数値を用います．
 勝率からcentipawnへの変換は，歩の価値は局面によって変動があったり（一歩千金の局面では，非常に価値が高い駒になります）するため，一律に変換することは難しいですが，しばしばPonanza定数 <sup>[<a href="#ref2">2</a>]</sup> というものが用いられます．本記事では，このPonanza定数を使って，勝率を評価値に変換します．
 具体的には，次のような実装です．
