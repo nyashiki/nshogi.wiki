@@ -94,7 +94,8 @@ MCTSには様々な派生形がありますが，AlphaZeroのMCTSを行うため
 そして，それらは，ニューラルネットワークによって予測されています．
 つまり，AlphaZeroのMCTSを行うためには，ニューラルネットワークは，与えられた局面での次の一手の確率分布と，その局面の勝率予測を出力することが必須です．
 
-![figure](https://github.com/user-attachments/assets/4f889a73-e4df-4a36-af4e-efc7682bc66b)
+![main](https://github.com/user-attachments/assets/5d2e60f9-c265-4813-8f41-1af8c941b34c)
+
 
 ## ortクレート，ndarrayクレートの導入
 
