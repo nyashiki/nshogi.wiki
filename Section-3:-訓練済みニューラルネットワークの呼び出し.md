@@ -580,19 +580,25 @@ fn go(&mut self) -> Move {
 これは，次のように実現可能です．
 
 ```rust
-// 合法手を列挙．
-let legal_moves = state.generate_legal_moves();
-// 合法手のlogitを取り出し，softmaxで確率分布に変換．
-let legal_policy = {
-    let probs: Vec<f32> = legal_moves
-        .iter()
-        .map(|m| policy[[0, nshogi::ml::move_to_index(&state, m)]])
-        .collect();
-    Engine::softmax(&probs)
-};
-
 impl Engine {
     // (snip)
+
+    fn go(&mut self) -> Move {
+        // (snip)
+        
+        // 合法手を列挙．
+        let legal_moves = state.generate_legal_moves();
+        // 合法手のlogitを取り出し，softmaxで確率分布に変換．
+        let legal_policy = {
+            let probs: Vec<f32> = legal_moves
+                .iter()
+                .map(|m| policy[[0, nshogi::ml::move_to_index(&state, m)]])
+                .collect();
+            Engine::softmax(&probs)
+        };
+
+        // (snip)
+    }
 
     fn softmax(input: &[f32]) -> Vec<f32> {
         let max = input
@@ -647,10 +653,16 @@ let value = outputs.get("value").unwrap()
 この出力もlogitを出力しているため， sigmoid関数で0以上1以下の値に変換します．
 
 ```rust
-let win_rate = Engine::sigmoid(value[[0, 0]]);
-
 impl Engine {
     // (snip)
+
+    fn go(&mut self) -> Move {
+        // (snip)
+
+        let win_rate = Engine::sigmoid(value[[0, 0]]);
+
+        // (snip)
+    }
 
     fn sigmoid(x: f32) -> f32 {
         1.0 / (1.0 + (-x).exp())
