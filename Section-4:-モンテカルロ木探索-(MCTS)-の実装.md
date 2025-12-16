@@ -724,7 +724,7 @@ USIプロトコルを利用して局面を受け取り，MCTSを用いて次の�
 
 本節で実装したコードの全体は以下です．
 
-```
+```rust
 use std::io::{self, BufRead};
 use std::rc::{Rc, Weak};
 use std::cell::RefCell;
