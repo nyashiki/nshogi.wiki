@@ -442,10 +442,15 @@ impl MCTS {
         for child_rc in node.children.iter() {
             let child = child_rc.borrow();
 
-            let puct =
-                (1.0 - child.win_rate) +
+            let puct = if child.visit_count == 0 {
+                0.0 + // N(s') == 0 のとき，Q(s, a) = 0 とする．
                 c * child.policy_from_parent_nn as f64 /
-                (1 + child.visit_count) as f64;
+                (1 + child.visit_count) as f64
+            } else {
+                (1.0 - child.win_rate) + // Q(s, a).
+                c * child.policy_from_parent_nn as f64 /
+                (1 + child.visit_count) as f64
+            };
 
             if puct > best_uct {
                 best_uct = puct;
@@ -672,8 +677,10 @@ impl MCTS {
             // 根ノードから末端ノードまで選択を繰り返す．
             let leaf = self.select_leaf(&mut state, root.clone());
 
-            // 評価と展開．
-            self.expand_and_evaluate(&state, config, leaf.clone());
+            if leaf.borrow().visit_count == 0 {
+                // 評価と展開．
+                self.expand_and_evaluate(&state, config, leaf.clone());
+            }
 
             // 逆伝播．
             let win_rate = leaf.borrow().value_nn;
@@ -715,14 +722,9 @@ USIプロトコルを利用して局面を受け取り，MCTSを用いて次の�
 
 ぜひ，GUIなどと連携し，実際に動作させてみてください．
 
-なお，今回実装したエンジンを $1600$ 回のシミュレーションで動作させ，floodgateにて対局を行ったところ，
-レーティングはおおよそ $2800$ でした．
-
-<img width="905" height="968" alt="image" src="https://github.com/user-attachments/assets/3161a310-3456-48ab-bebd-566caa7338e4" />
-
 本節で実装したコードの全体は以下です．
 
-```rust
+```
 use std::io::{self, BufRead};
 use std::rc::{Rc, Weak};
 use std::cell::RefCell;
@@ -979,10 +981,15 @@ impl MCTS {
         for child_rc in node.children.iter() {
             let child = child_rc.borrow();
 
-            let puct =
-                (1.0 - child.win_rate) +
+            let puct = if child.visit_count == 0 {
+                0.0 + // N(s') == 0 のとき，Q(s, a) = 0 とする．
                 c * child.policy_from_parent_nn as f64 /
-                (1 + child.visit_count) as f64;
+                (1 + child.visit_count) as f64
+            } else {
+                (1.0 - child.win_rate) + // Q(s, a).
+                c * child.policy_from_parent_nn as f64 /
+                (1 + child.visit_count) as f64
+            };
 
             if puct > best_uct {
                 best_uct = puct;
@@ -1164,8 +1171,10 @@ impl MCTS {
             // 根ノードから末端ノードまで選択を繰り返す．
             let leaf = self.select_leaf(&mut state, root.clone());
 
-            // 評価と展開．
-            self.expand_and_evaluate(&state, config, leaf.clone());
+            if leaf.borrow().visit_count == 0 {
+                // 評価と展開．
+                self.expand_and_evaluate(&state, config, leaf.clone());
+            }
 
             // 逆伝播．
             let win_rate = leaf.borrow().value_nn;
