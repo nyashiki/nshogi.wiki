@@ -722,6 +722,10 @@ USIプロトコルを利用して局面を受け取り，MCTSを用いて次の�
 
 ぜひ，GUIなどと連携し，実際に動作させてみてください．
 
+なお，このエンジンを $800$ 回のシミュレーション回数でfloodgateに参加したところ，おおよそ $3300$ のレーティングが付きました．
+
+<img width="903" height="276" alt="image" src="https://github.com/user-attachments/assets/24a7b392-6fdf-4422-995e-f84b4333b6b4" />
+
 本節で実装したコードの全体は以下です．
 
 ```rust
